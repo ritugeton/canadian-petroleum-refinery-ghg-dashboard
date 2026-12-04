@@ -1,218 +1,155 @@
-**Canadian Petroleum Refinery GHG Dashboard**
+# Canadian Petroleum Refinery GHG Dashboard
 
-Project Overview
-This Power BI dashboard analyzes greenhouse gas (GHG) emissions reported by Canadian petroleum refineries under Environment and Climate Change Canada's Greenhouse Gas Reporting Program (GHGRP) between 2004 and 2024.
+A Power BI report on greenhouse gas (GHG) emissions reported by Canadian petroleum refineries to Environment and Climate Change Canada's (ECCC) Greenhouse Gas Reporting Program (GHGRP), 2004–2024.
 
-The project provides facility-level, parent-company-level, provincial, and historical emissions analysis through an interactive Power BI reporting solution.
-________________________________________
-**Business Objective**
+> Independent personal project built on public data. It is not affiliated with, and does not represent, any employer or company named in the data.
 
-The objective of this project is to:
+## Screenshots
 
-•	Monitor refinery greenhouse gas emissions trends
+**Overview**
 
-•	Compare emissions across facilities and parent companies
+<img width="939" height="533" alt="Overview page" src="https://github.com/user-attachments/assets/07d3625f-2f6a-46ab-98f0-5f58a875db96" />
 
-•	Analyze geographic distribution of emissions
+**Facility Drilldown**
 
-•	Provide transparency into ownership structures
+<img width="929" height="539" alt="Facility Drilldown page" src="https://github.com/user-attachments/assets/f571be39-97dc-4957-87ba-2893caf9a69e" />
 
-•	Validate reported emissions through methodology and governance checks
-________________________________________
-**Dataset**
-Source:
-Environment and Climate Change Canada (ECCC) Greenhouse Gas Reporting Program (GHGRP)
+**Methodology**
 
-**Dataset:**
+<img width="928" height="535" alt="Methodology page" src="https://github.com/user-attachments/assets/60548a40-542c-4366-9d03-150a89e22848" />
 
-GHGRP Facility Greenhouse Gas Data
+**Parent Company Analysis**
 
-Coverage
+<img width="927" height="538" alt="Parent Company Analysis page" src="https://github.com/user-attachments/assets/148589c8-2d93-49b7-a420-f8706575b0ed" />
 
-Metric	Value
+## Key findings
 
-Years	2004-2024
+- Reported emissions from these facilities fell **19.1%**, from 20.54 Mt CO₂e in 2004 to 16.62 Mt in 2024 (the set of reporting facilities changed over the period).
+- 2024 vs 2017 (the index base year): **-4.0%**.
+- In 2024, the largest parent groups were **Imperial Oil (4.03 Mt)**, **Suncor Energy (3.46 Mt)** and **Irving Oil (2.96 Mt)**.
+- The top three facilities (Irving Oil Refinery, Co-op Refinery Complex, Imperial Oil Strathcona) made up **38.3%** of 2024 emissions.
 
-Facilities	23
+## Coverage
 
-Parent Groups	19
+| Metric | Value |
+|---|---|
+| Years | 2004–2024 (21) |
+| Facilities (unique GHGRP IDs) | 23 (18 reported in 2024) |
+| Parent groups | 19 |
+| Facility-year records | 342 |
+| Total emissions, all years | 370.72 Mt CO₂e |
+| Scope | NAICS 324110, Petroleum Refineries, as classified by ECCC |
 
-Records	342
+## Report pages
 
-Total Emissions	370.72 Mt CO₂e
-________________________________________
-**Data Model**
+1. **Overview**: total emissions, emissions by facility, emissions by reporting year, and emissions by province.
+2. **Facility Drilldown**: slicers for parent group and facility; cards for total emissions, latest emission index, facility rank and facility share; trend lines for emissions and the emission index; facility comparison bar chart.
+3. **Methodology**: source, scope, ownership-mapping rule, data-quality checks, limitations, and the reconciliation to ECCC's published figures.
+4. **Parent Company Analysis**: parent-group ranking, emissions trend by parent group, treemap of contribution, and cards for total emissions, facility count, 2024 emissions and parent-company count.
 
-The report follows a star schema design.
+## Data model
 
-Fact Table
+Star schema with one fact table and four dimensions. All relationships are one-to-many with single-direction filtering.
 
-•	Fact_Emissions
+```
+  Dim_Year ───────┐
+  Dim_Province ───┤
+  Dim_Facility ───┼──►  Fact_Emissions
+  Dim_Company ────┘
+```
 
-Dimension Tables
+| Dimension | Key | Fact column |
+|---|---|---|
+| Dim_Year | Year | Reference Year |
+| Dim_Province | Province | Facility Province or Territory |
+| Dim_Facility | GHGRP ID | GHGRP ID |
+| Dim_Company | Parent Group | Parent Group |
 
-•	Dim_Year
+Measures live in a dedicated `_Measures` table.
 
-•	Dim_Province
+## Data issues found and how they were handled
 
-•	Dim_Facility
+| Issue | Handling |
+|---|---|
+| 33 facility names across only 23 GHGRP IDs (8 facilities were renamed over time) | Facilities are keyed on **GHGRP ID**; `Dim_Facility` shows the most recent reported name, so a renamed refinery appears once. |
+| Name-based ownership mapping misattributed some facilities (for example, several Sarnia refineries) | Ownership is derived from each record's **Reporting Company**, mapped to a parent group through `Map_ReportingCompany.xlsx`, not from facility names. |
+| Some reporting companies could not be confidently attributed to a larger group | They are kept as **standalone parent groups** rather than guessed. |
+| Parent group reflects the company reporting in that year | A facility can move between groups when it is sold (for example, Burnaby). |
+| A few small entries under NAICS 324110 are not conventional refineries (for example, Kerrobert Crude Oil Processing Facility) | Kept, because ECCC classifies them under this NAICS code. The report is scoped to that code. |
+| Basic integrity checks | 342 records, no duplicate facility-years, no blank parent groups, 21 years of coverage. |
 
-•	Dim_Company
+## Reconciliation to ECCC
 
-Relationships
+ECCC's [2024 overview](https://www.canada.ca/en/environment-climate-change/services/climate-change/greenhouse-gas-emissions/facility-reporting/overview-2024.html) reports 157 Mt from facilities above 1 Mt (all sectors) and gives petroleum refineries about 8% of that.
 
-Dim_Company
+| | Value |
+|---|---|
+| ECCC 2024, all sectors, facilities above 1 Mt (entered as a constant measure) | 157 Mt |
+| This report: refinery facilities above 1 Mt in 2024 (8 facilities) | 12.63 Mt |
+| Share | 8.0% |
 
-      |
-Dim_Facility
+This matches ECCC's published refinery share. The Methodology page shows the same figures.
 
-      |
-Fact_Emissions
+## Key DAX measures
 
-     /      \
-Dim_Year   Dim_Province
-________________________________________
-**Report Pages**
+Column names are shortened here for readability; the report uses the full ECCC bilingual column names.
 
-1. Overview
-   
-Key performance indicators and sector-level emissions summary.
+```dax
+Total Emissions =
+SUM ( Fact_Emissions[Total Emissions (tonnes CO2e) - excl. CO2bio] )
 
-Features:
-
-•	Total emissions
-
-•	2024 emissions
-
-•	Facility count
-
-•	Parent company rankings
-
-•	Provincial emissions distribution
-
-•	Facility emissions leaderboard
-________________________________________
-2. Facility Drilldown
-   
-Facility-level emissions analysis.
-
-Features:
-
-•	Parent Group slicer
-
-•	Facility ranking
-
-•	Historical trends
-
-•	Facility comparison analysis
-________________________________________
-3. Methodology & Governance
-   
-Documentation of project assumptions and validation checks.
-
-Features:
-
-•	Data quality verification
-
-•	Ownership mapping methodology
-
-•	Benchmark reconciliation
-
-•	Data model documentation
-
-•	Project limitations
-________________________________________
-4. Parent Company Analysis
-   
-Parent-company emissions performance.
-
-Features:
-
-•	Parent company ranking
-
-•	Emissions trend analysis
-
-•	Treemap contribution view
-
-•	Dynamic visual titles using DAX
-________________________________________
-**DAX Highlights**
-
-Emission Index
+2024 Emissions =
+CALCULATE ( [Total Emissions], Dim_Year[Year] = 2024 )
 
 Emission Index =
-DIVIDE(
-    [Total Emissions],
-    [2017 Emissions]
-) * 100
+VAR BaseYear  = 2017
+VAR BaseValue = CALCULATE ( [Total Emissions], ALL ( Dim_Year ), Dim_Year[Year] = BaseYear )
+RETURN DIVIDE ( [Total Emissions], BaseValue, BLANK () ) * 100
 
-2024 Facility Count
+Facility Rank =
+RANKX ( ALL ( Dim_Facility[Facility Name] ), [Total Emissions], , DESC )
 
-2024 Facility Count =
-CALCULATE(
-    [Facility Count],
-    Dim_Year[Year] = 2024
+2024 Emissions, Facilities > 1 Mt =
+SUMX (
+    FILTER ( VALUES ( Dim_Facility[GHGRP ID] ), [2024 Emissions] > 1000000 ),
+    [2024 Emissions]
 )
 
-Dynamic Parent Titles
+Share of ECCC >1 Mt Total % =
+DIVIDE ( [2024 Emissions, Facilities > 1 Mt] / 1000000, [ECCC Benchmark Mt] )
+```
 
-Parent Ranking Title =
-IF (
-    HASONEVALUE ( Dim_Company[Parent Group] ),
-    SELECTEDVALUE ( Dim_Company[Parent Group] ) & " Emissions Ranking",
-    "Parent Company Emissions Ranking"
-)
-________________________________________
-**Screenshots**
-Overview
-<img width="939" height="533" alt="image" src="https://github.com/user-attachments/assets/07d3625f-2f6a-46ab-98f0-5f58a875db96" />
+## Repository contents
 
-Facility Drilldown
-<img width="929" height="539" alt="image" src="https://github.com/user-attachments/assets/f571be39-97dc-4957-87ba-2893caf9a69e" />
+| File | Description |
+|---|---|
+| `Canadian_Petroleum_Refinery_GHG.pbix.pbix` | The Power BI report (open in Power BI Desktop) |
+| `PDGES-GHGRP-GHGEmissionsGES-2004-Present.xlsx` | ECCC GHGRP facility data, sheet "GHG Emissions GES 2004-2024" |
+| `Map_ReportingCompany.xlsx` | Reporting company → parent group mapping |
 
-Methodology
-<img width="928" height="535" alt="image" src="https://github.com/user-attachments/assets/60548a40-542c-4366-9d03-150a89e22848" />
+## How to open
 
-Parent Company Analysis
-<img width="927" height="538" alt="image" src="https://github.com/user-attachments/assets/148589c8-2d93-49b7-a420-f8706575b0ed" />
+1. Download the `.pbix` and the two `.xlsx` files into one folder.
+2. Open the `.pbix` in Power BI Desktop.
+3. If you get a data-source error, go to **Home → Transform data → Manage parameters**, set `DataFolder` to the folder containing the two `.xlsx` files (ending in a backslash, for example `C:\Projects\ghg\`), then **Close & Apply**.
 
-________________________________________
-**Files Included**
+## Source and attribution
 
-Canadian_Petroleum_Refinery_GHG.pbix
+Data: Environment and Climate Change Canada, Greenhouse Gas Reporting Program, facility-reported GHG data. Dataset page: <https://open.canada.ca/data/en/dataset/a8ba14b7-7f23-462a-bdbb-83b0ef629823>. Please check that page for the licence and terms of use.
 
-If Power BI cannot locate the source file when opening the .pbix report, update the file path in the Power Query Source step to reference the dataset stored in the data directory.
+## Limitations
 
-Data/ PDGES-GHGRP-GHGEmissionsGES-2004-Present.xlxs
+- Emissions are self-reported by facilities to ECCC.
+- Scope is NAICS 324110 as classified by ECCC, not every facility that processes crude oil.
+- Biogenic CO₂ is reported separately by ECCC and is excluded from totals.
+- Parent-group assignments follow the reporting company in each year, with unresolved cases left as standalone groups.
+- The 157 Mt benchmark is a constant taken from ECCC's published overview; it is not calculated from the data.
+- This is a data-analysis project and does not interpret regulatory compliance.
 
-Data/ Map_ReportingCompany.xlxs
+## Tools
 
-Data Source
+Power BI Desktop, Power Query, DAX, Microsoft Excel.
 
-The original GHGRP dataset used by this report is included in the data folder.
+## Author
 
-
-After cloning or downloading the repository, open the PBIX file and update the Power Query Source step (or DataFolder parameter) to point to the dataset location on your local machine.
-________________________________________
-**Tools Used**
-
-•	Microsoft Power BI Desktop
-•	Power Query
-•	DAX
-•	Microsoft Excel
-•	Environment and Climate Change Canada (ECCC) Data
-________________________________________
-**Key Learnings**
-
-•	Dimensional data modeling
-•	Star schema design
-•	DAX calculations and time analysis
-•	Dynamic report design
-•	Ownership mapping and hierarchy management
-•	Data validation and governance practices
-________________________________________
-Author
-
-Ritu Khimasiya
-
-Senior Engineer - Piping | Aspiring Data Analyst / Power BI Developer
+Ritu Khimasiya | Senior Engineer (Piping) | Data validation, Excel automation and Power BI reporting
