@@ -186,6 +186,13 @@ If Power BI cannot locate the source file when opening the .pbix report, update 
 Data/ PDGES-GHGRP-GHGEmissionsGES-2004-Present.xlxs
 
 Data/ Map_ReportingCompany.xlxs
+
+Data Source
+
+The original GHGRP dataset used by this report is included in the data folder.
+
+
+After cloning or downloading the repository, open the PBIX file and update the Power Query Source step (or DataFolder parameter) to point to the dataset location on your local machine.
 ________________________________________
 **Tools Used**
 
